@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Career Assistant</title>
+<meta name="description" content="Check your resume ATS score, rewrite weak bullet points, and practice mock interviews with AI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --text:#14161f; --muted:#5d6475; --border:#e3e6ef;
+  --accent:#5b4bff; --accent-soft:#ecebff; --good:#12a150; --good-soft:#e3f7ec;
+  --bad:#d63b3b; --bad-soft:#fdeaea; --warn:#c98a00; --input:#fbfcfe; --shadow:0 1px 3px rgba(20,22,31,.06),0 8px 24px rgba(20,22,31,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1016; --card:#171a23; --text:#eceef4; --muted:#9aa1b3; --border:#272b38;
+    --accent:#8b80ff; --accent-soft:#25234a; --good:#3ccf7d; --good-soft:#13301f;
+    --bad:#ff6b6b; --bad-soft:#3a1a1c; --warn:#f2b632; --input:#12151d; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#c04bff);display:grid;place-items:center;color:#fff;font-weight:700}
+h1{font-size:1.6rem;margin:0}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+label{font-weight:600;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+textarea,input[type=text],input[type=password]{width:100%;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:.9rem;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--accent);border-color:transparent}
+.upload{font-size:.8rem;color:var(--accent);cursor:pointer;font-weight:600}
+.upload input{display:none}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--border);padding:6px;border-radius:14px;margin-bottom:18px;overflow-x:auto}
+.tab{flex:1;min-width:max-content;border:0;background:none;color:var(--muted);padding:10px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab.active{background:var(--accent);color:#fff}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.panel{display:none}.panel.active{display:block}
+.err{background:var(--bad-soft);color:var(--bad);padding:12px;border-radius:10px;margin-top:12px;display:none}
+.scoreWrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ring{--p:0;--c:var(--accent);width:130px;height:130px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--border) 0);display:grid;place-items:center;flex-shrink:0}
+.ring>div{width:104px;height:104px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:2rem;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:500}
+.chip.g{background:var(--good-soft);color:var(--good)}.chip.b{background:var(--bad-soft);color:var(--bad)}
+h3{margin:18px 0 8px;font-size:1rem}
+ul{margin:0;padding-left:20px}
+.ba{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+.ba .before{color:var(--muted);text-decoration:line-through;font-size:.88rem}
+.ba .after{margin-top:6px;font-weight:500}
+.copy{float:right;font-size:.75rem;background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 8px;cursor:pointer}
+.pre{white-space:pre-wrap;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:14px}
+.chat{height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px;margin-bottom:12px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:.92rem}
+.msg p{margin:.3em 0}
+.msg.ai{background:var(--accent-soft);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.empty{color:var(--muted);text-align:center;margin:auto}
+details{margin-top:6px;color:var(--muted);font-size:.85rem}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+footer{color:var(--muted);text-align:center;font-size:.8rem;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">AI</div><h1>AI Career Assistant</h1></header>
+  <p class="sub">Upload your resume once. Get an ATS match score, AI-rewritten bullet points, and a mock interview based on your own projects.</p>
+
+  <div class="card grid2">
+    <div>
+      <label>Your Resume <span class="upload">📄 Upload PDF / TXT<input type="file" id="file" accept=".pdf,.txt"></span></label>
+      <textarea id="resume" rows="10" placeholder="Upload a PDF or paste your resume text here…"></textarea>
+      <div id="fileInfo" style="font-size:.8rem;color:var(--muted);margin-top:4px"></div>
+    </div>
+    <div>
+      <label>Job Description <span style="font-weight:400;color:var(--muted);font-size:.8rem">needed for Screener</span></label>
+      <textarea id="jd" rows="10" placeholder="Paste the job description you're applying for…"></textarea>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-t="screen">🎯 ATS Screener</button>
+    <button class="tab" data-t="improve">✍️ Resume Improver</button>
+    <button class="tab" data-t="interview">🎤 Mock Interview</button>
+  </div>
+
+  <!-- Screener -->
+  <section class="panel active card" id="p-screen">
+    <div class="row"><button class="btn" id="b-screen">Check Match Score</button><span style="color:var(--muted);font-size:.85rem">Compares your resume against the job description</span></div>
+    <div class="err" id="e-screen"></div>
+    <div id="o-screen"></div>
+  </section>
+
+  <!-- Improver -->
+  <section class="panel card" id="p-improve">
+    <div class="row"><button class="btn" id="b-improve">Improve My Resume</button><span style="color:var(--muted);font-size:.85rem">Rewrites weak lines and drafts a cover letter</span></div>
+    <div class="err" id="e-improve"></div>
+    <div id="o-improve"></div>
+  </section>
+
+  <!-- Interview -->
+  <section class="panel card" id="p-interview">
+    <div class="chat" id="chat"><div class="empty">Click <b>Start Interview</b>. The AI will ask questions about your own resume and score each answer.</div></div>
+    <div class="err" id="e-interview"></div>
+    <div class="row" style="flex-wrap:nowrap">
+      <input type="text" id="ans" placeholder="Type your answer…" disabled style="flex:1">
+      <button class="btn" id="b-send" disabled>Send</button>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="b-interview">▶ Start Interview</button></div>
+  </section>
+
+  <details class="card" style="padding:14px 20px">
+    <summary style="cursor:pointer">⚙️ Settings (optional)</summary>
+    <p>If the site owner hasn't set a server key, you can use your own free key from console.groq.com. It is saved only in your browser.</p>
+    <input type="password" id="key" placeholder="gsk_…">
+  </details>
+
+  <footer>Built with Groq (gpt-oss-120b) · Hosted on Vercel · Your resume is never stored</footer>
+</div>
+
+<script>
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md = (s) => (window.marked && window.DOMPurify) ? DOMPurify.sanitize(marked.parse(String(s || ""))) : esc(s).replace(/\n/g, "<br>");
+const store = { get(k){try{return localStorage.getItem(k)||""}catch{return""}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
+
+["resume","jd","key"].forEach((id) => { $(id).value = store.get("aca_"+id); $(id).addEventListener("input", () => store.set("aca_"+id, $(id).value)); });
+
+// Tabs
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "p-" + t.dataset.t));
+});
+
+// File upload → text
+$("file").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $("fileInfo").textContent = "Reading " + f.name + "…";
+  try {
+    let text = "";
+    if (f.name.toLowerCase().endsWith(".pdf")) {
+      if (!window.pdfjsLib) throw new Error("PDF reader failed to load. Please paste the text instead.");
+      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const c = await (await pdf.getPage(i)).getTextContent();
+        let line = "", lastY = null;
+        for (const it of c.items) { const y = it.transform[5]; if (lastY !== null && Math.abs(y - lastY) > 2) { text += line.trim() + "\n"; line = ""; } line += it.str + " "; lastY = y; }
+        text += line.trim() + "\n\n";
+      }
+    } else text = await f.text();
+    $("resume").value = text.trim(); store.set("aca_resume", $("resume").value);
+    $("fileInfo").textContent = "✅ Loaded " + f.name + " (" + text.trim().split(/\s+/).length + " words)";
+  } catch (err) { $("fileInfo").textContent = "❌ Could not read file: " + err.message; }
+};
+
+async function call(payload) {
+  const headers = { "Content-Type": "application/json" };
+  if ($("key").value.trim()) headers["x-groq-key"] = $("key").value.trim();
+  const r = await fetch("/api/ai", { method: "POST", headers, body: JSON.stringify({ resume: $("resume").value, jd: $("jd").value, ...payload }) });
+  const d = await r.json().catch(() => ({ error: "Server error (" + r.status + ")" }));
+  if (!r.ok) throw new Error(d.error || "Request failed");
+  return d;
+}
+function busy(btn, on, label) { btn.disabled = on; btn.innerHTML = on ? '<span class="spin"></span>Thinking…' : label; }
+function showErr(id, msg) { const e = $(id); e.style.display = msg ? "block" : "none"; e.textContent = msg || ""; }
+const list = (a) => "<ul>" + (a || []).map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>";
+const chips = (a, cls) => '<div class="chips">' + ((a || []).length ? a.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join("") : '<span style="color:var(--muted)">None</span>') + "</div>";
+
+// Screener
+$("b-screen").onclick = async () => {
+  const b = $("b-screen"), label = b.innerHTML; showErr("e-screen"); busy(b, true);
+  try {
+    const { result: r } = await call({ mode: "screen" });
+    const s = Math.max(0, Math.min(100, parseInt(r.score) || 0));
+    const col = s >= 75 ? "var(--good)" : s >= 50 ? "var(--warn)" : "var(--bad)";
+    $("o-screen").innerHTML = `
+      <div class="scoreWrap" style="margin-top:20px">
+        <div class="ring" style="--p:${s};--c:${col}"><div>${s}</div></div>
+        <div style="flex:1;min-width:220px"><div style="font-size:.85rem;color:var(--muted)">ATS MATCH SCORE</div><div style="font-size:1.15rem;font-weight:600">${esc(r.verdict)}</div></div>
+      </div>
+      <div class="grid2"><div><h3>✅ Matched skills</h3>${chips(r.matched_skills, "g")}</div><div><h3>❌ Missing skills</h3>${chips(r.missing_skills, "b")}</div></div>
+      <h3>💪 Strengths</h3>${list(r.strengths)}
+      <h3>🛠 How to improve</h3>${list(r.improvements)}
+      <h3>🤖 ATS tips</h3>${list(r.ats_tips)}`;
+  } catch (e) { showErr("e-screen", e.message); }
+  busy(b, false, label);
+};
+
+// Improver
+$("b-improve").onclick = async () => {
+  const b = $("b-improve"), label = b.innerHTML; showErr("e-improve"); busy(b, true);
+  try {
+    const { result: r } = await call({ mode: "improve" });
+    $("o-improve").innerHTML = `
+      <h3>📝 Professional summary <button class="copy" data-c="sum">Copy</button></h3><div class="pre" id="sum">${esc(r.summary)}</div>
+      <h3>⚡ Rewritten bullet points</h3>
+      ${(r.bullets || []).map((x) => `<div class="ba"><div class="before">${esc(x.before)}</div><div class="after">→ ${esc(x.after)}</div></div>`).join("")}
+      <h3>✉️ Cover letter <button class="copy" data-c="cl">Copy</button></h3><div class="pre" id="cl">${esc(r.cover_letter)}</div>`;
+    $("o-improve").querySelectorAll(".copy").forEach((c) => c.onclick = () => { navigator.clipboard.writeText($(c.dataset.c).innerText); c.textContent = "Copied!"; setTimeout(() => c.textContent = "Copy", 1500); });
+  } catch (e) { showErr("e-improve", e.message); }
+  busy(b, false, label);
+};
+
+// Mock interview
+let msgs = [];
+function render() {
+  $("chat").innerHTML = msgs.map((m) => `<div class="msg ${m.role === "assistant" ? "ai" : "me"}">${m.role === "assistant" ? md(m.content) : esc(m.content)}</div>`).join("");
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+async function turn() {
+  showErr("e-interview"); $("ans").disabled = $("b-send").disabled = true;
+  $("chat").insertAdjacentHTML("beforeend", '<div class="msg ai" id="typing">…</div>'); $("chat").scrollTop = 1e9;
+  try { const d = await call({ mode: "interview", messages: msgs }); msgs.push({ role: "assistant", content: d.reply }); }
+  catch (e) { showErr("e-interview", e.message); }
+  render(); $("ans").disabled = $("b-send").disabled = false; $("ans").focus();
+}
+$("b-interview").onclick = () => { msgs = []; $("b-interview").textContent = "↻ Restart Interview"; turn(); };
+const send = () => { const v = $("ans").value.trim(); if (!v) return; msgs.push({ role: "user", content: v }); $("ans").value = ""; render(); turn(); };
+$("b-send").onclick = send;
+$("ans").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+</script>
+</body>
+</html>
